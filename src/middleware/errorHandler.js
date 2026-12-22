@@ -25,6 +25,7 @@ export const errorHandler = (err, req, res, _next) => {
     message: isServerError && env.nodeEnv === 'production'
       ? 'Internal server error'
       : err.message || 'Internal server error',
+    ...(err.details && { errors: err.details }),
     ...(env.nodeEnv === 'development' && { stack: err.stack }),
   });
 };

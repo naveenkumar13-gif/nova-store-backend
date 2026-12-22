@@ -70,6 +70,41 @@ nova-store-backend/
      npm start
      ```
 
+## Database Migrations (Phase 2)
+
+SQL migrations are located in `database/migrations/` and use `InnoDB`, `utf8mb4`, and `CREATE TABLE IF NOT EXISTS` so they are safe to re-run. Run them in numerical order (`001` through `008`) because later tables depend on foreign keys from earlier tables.
+
+### Option 1: Run all migrations in PowerShell (Windows)
+
+```powershell
+Get-ChildItem .\database\migrations\*.sql | Sort-Object Name | ForEach-Object {
+  Write-Host "Running $($_.Name)..."
+  Get-Content $_.FullName -Raw | mysql -u root -p nova_store
+}
+```
+
+### Option 2: Run all migrations in Bash (macOS / Linux / Git Bash)
+
+```bash
+for file in database/migrations/*.sql; do
+  echo "Running $file..."
+  mysql -u root -p nova_store < "$file"
+done
+```
+
+### Option 3: Run individually
+
+```bash
+mysql -u root -p nova_store < database/migrations/001_create_users.sql
+mysql -u root -p nova_store < database/migrations/002_create_categories.sql
+mysql -u root -p nova_store < database/migrations/003_create_products.sql
+mysql -u root -p nova_store < database/migrations/004_create_reviews.sql
+mysql -u root -p nova_store < database/migrations/005_create_coupons.sql
+mysql -u root -p nova_store < database/migrations/006_create_orders.sql
+mysql -u root -p nova_store < database/migrations/007_create_order_items.sql
+mysql -u root -p nova_store < database/migrations/008_create_cart_items.sql
+```
+
 ## Available Endpoints (Phase 1)
 
 | Method | Endpoint | Description |
