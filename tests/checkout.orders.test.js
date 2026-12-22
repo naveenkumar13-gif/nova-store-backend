@@ -138,6 +138,29 @@ describe('Phase 5: Cart, Coupons, Checkout, and Orders APIs', () => {
     assert.equal(delItemBody.data.items.length, 0);
   });
 
+  it('End-to-end: GET /api/products -> select returned product ID -> POST /api/cart/items returns 201', async () => {
+    const productsRes = await fetch(`${baseUrl}/api/products?limit=1`);
+    assert.equal(productsRes.status, 200);
+    const productsBody = await productsRes.json();
+    const selectedProduct = productsBody.data.products[0];
+    assert.ok(selectedProduct?.id, 'Expected at least one seeded product from GET /api/products');
+
+    const addRes = await fetch(`${baseUrl}/api/cart/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: userBCookie },
+      body: JSON.stringify({ product_id: selectedProduct.id, quantity: 1 }),
+    });
+    assert.equal(addRes.status, 201);
+    const addBody = await addRes.json();
+    assert.equal(addBody.success, true);
+    assert.equal(addBody.data.items[0].product_id, selectedProduct.id);
+
+    await fetch(`${baseUrl}/api/cart`, {
+      method: 'DELETE',
+      headers: { Cookie: userBCookie },
+    });
+  });
+
   it('POST /api/coupons/validate validates coupon against server cart subtotal', async () => {
     await fetch(`${baseUrl}/api/cart/items`, {
       method: 'POST',

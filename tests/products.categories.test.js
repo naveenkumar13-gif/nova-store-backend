@@ -90,6 +90,44 @@ describe('Phase 4: Categories & Products APIs', () => {
     assert.equal(missingRes.status, 404);
   });
 
+  it('All 6 electronics categories contain at least 5 products with valid image URLs', async () => {
+    const requiredSlugs = [
+      'smartphones',
+      'laptops',
+      'tablets',
+      'audio',
+      'wearables',
+      'mobile-accessories',
+    ];
+
+    const catRes = await fetch(`${baseUrl}/api/categories`);
+    assert.equal(catRes.status, 200);
+    const catBody = await catRes.json();
+    const bySlug = new Map(catBody.data.categories.map((c) => [c.slug, c]));
+
+    for (const slug of requiredSlugs) {
+      const category = bySlug.get(slug);
+      assert.ok(category, `Expected category ${slug} to exist`);
+      assert.ok(
+        category.product_count >= 5,
+        `Expected ${slug} to have at least 5 products, got ${category.product_count}`
+      );
+
+      const prodRes = await fetch(`${baseUrl}/api/products?category=${slug}&limit=10`);
+      assert.equal(prodRes.status, 200);
+      const prodBody = await prodRes.json();
+      assert.ok(prodBody.data.products.length >= 5);
+      for (const product of prodBody.data.products) {
+        assert.ok(
+          Array.isArray(product.images) &&
+            product.images.length > 0 &&
+            product.images[0].startsWith('/assets/products/'),
+          `Expected valid image URL for ${product.sku}`
+        );
+      }
+    }
+  });
+
   it('GET /api/products supports pagination, search, category, brand, price range, minRating, and sorting', async () => {
     const page1Res = await fetch(`${baseUrl}/api/products?page=1&limit=3&sort=price-asc`);
     assert.equal(page1Res.status, 200);

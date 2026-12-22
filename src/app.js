@@ -16,14 +16,18 @@ import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
 
-// Security headers
-app.use(helmet());
-
 // Cross-origin resource sharing
 app.use(
   cors({
     origin: env.corsOrigin,
     credentials: true,
+  })
+);
+
+// Security headers
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
   })
 );
 
