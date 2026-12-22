@@ -1,3 +1,4 @@
+import { googleConfig, googleLogin } from '../controllers/google-auth.controller.js';
 import { Router } from 'express';
 import {
   register,
@@ -177,5 +178,8 @@ router.get('/me', authenticate, me);
  *               $ref: '#/components/schemas/ApiResponse'
  */
 router.post('/logout', logout);
+
+router.get('/google/config', googleConfig);
+router.post('/google', googleLogin);
 
 export default router;

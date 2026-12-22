@@ -120,3 +120,8 @@ export const getCurrentUser = async (userId) => {
 
   return sanitizeUser(userRecord);
 };
+
+export const createUserSession = (record) => {
+  const user = sanitizeUser(record);
+  return { user, token: signAccessToken(user) };
+};

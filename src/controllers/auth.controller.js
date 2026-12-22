@@ -7,12 +7,19 @@ import {
 
 const ACCESS_TOKEN_COOKIE = 'access_token';
 
+const getBaseCookieOptions = () => {
+  const isProduction = env.nodeEnv === 'production';
+  return {
+    httpOnly: true,
+    sameSite: isProduction ? 'none' : 'lax',
+    secure: isProduction,
+    path: '/',
+  };
+};
+
 const getCookieOptions = () => ({
-  httpOnly: true,
-  sameSite: 'lax',
-  secure: env.nodeEnv === 'production',
+  ...getBaseCookieOptions(),
   maxAge: env.jwt.cookieMaxAgeMs,
-  path: '/',
 });
 
 export const register = async (req, res, next) => {
@@ -65,12 +72,7 @@ export const me = async (req, res, next) => {
 };
 
 export const logout = (_req, res) => {
-  res.clearCookie(ACCESS_TOKEN_COOKIE, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: env.nodeEnv === 'production',
-    path: '/',
-  });
+  res.clearCookie(ACCESS_TOKEN_COOKIE, getBaseCookieOptions());
 
   res.status(200).json({
     success: true,
