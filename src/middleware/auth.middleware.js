@@ -8,25 +8,30 @@ const createUnauthorizedError = (message) => {
 };
 
 /**
- * Verifies the JWT access token from the HTTP-only cookie or Authorization Bearer header.
+ * Verifies the JWT access token from the Authorization: Bearer <token> header.
  */
 export const authenticate = (req, _res, next) => {
-  const cookieToken = req.cookies?.[env.jwt.cookieName];
   const authHeader = req.headers.authorization;
-  const bearerToken =
-    authHeader && authHeader.startsWith('Bearer ')
-      ? authHeader.slice(7).trim()
-      : null;
-
-  const token = cookieToken || bearerToken;
-  if (!token) {
+  if (!authHeader || typeof authHeader !== 'string') {
     return next(createUnauthorizedError('Authentication required'));
   }
 
+  const parts = authHeader.trim().split(/\s+/);
+  if (parts.length !== 2 || parts[0] !== 'Bearer' || !parts[1]) {
+    return next(createUnauthorizedError('Invalid authorization header format'));
+  }
+
+  const token = parts[1];
+
   try {
     const payload = jwt.verify(token, env.jwt.secret);
+    const userId = Number(payload.sub);
+    if (!Number.isFinite(userId) || userId <= 0) {
+      return next(createUnauthorizedError('Invalid or expired authentication token'));
+    }
+
     req.user = {
-      id: Number(payload.sub),
+      id: userId,
       email: payload.email,
       role: payload.role,
     };

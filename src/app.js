@@ -1,7 +1,6 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
-import cookieParser from 'cookie-parser';
 import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
 import { swaggerSpec } from './config/swagger.js';
@@ -22,10 +21,9 @@ app.use(
   })
 );
 
-// Request body & cookie parsing
+// Request body parsing
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
-app.use(cookieParser());
 
 // Health check routes
 app.use('/api/health', healthRoutes);
@@ -34,7 +32,15 @@ app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 
 // Swagger API documentation
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.use(
+  '/api/docs',
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, {
+    swaggerOptions: {
+      persistAuthorization: true,
+    },
+  })
+);
 
 // 404 & centralized error handling
 app.use(notFoundHandler);

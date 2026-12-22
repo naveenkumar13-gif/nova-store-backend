@@ -1,27 +1,18 @@
-import { env } from '../config/env.js';
 import {
   registerUser,
   loginUser,
   getCurrentUser,
 } from '../services/auth.service.js';
 
-const getCookieOptions = () => ({
-  httpOnly: true,
-  secure: env.nodeEnv === 'production',
-  sameSite: 'lax',
-  maxAge: env.jwt.cookieMaxAgeMs,
-  path: '/',
-});
-
 export const register = async (req, res, next) => {
   try {
     const { user, token } = await registerUser(req.validatedBody);
-    res.cookie(env.jwt.cookieName, token, getCookieOptions());
 
     res.status(201).json({
       success: true,
       message: 'Registration successful',
       user,
+      accessToken: token,
     });
   } catch (error) {
     next(error);
@@ -31,12 +22,12 @@ export const register = async (req, res, next) => {
 export const login = async (req, res, next) => {
   try {
     const { user, token } = await loginUser(req.validatedBody);
-    res.cookie(env.jwt.cookieName, token, getCookieOptions());
 
     res.status(200).json({
       success: true,
       message: 'Login successful',
       user,
+      accessToken: token,
     });
   } catch (error) {
     next(error);
@@ -56,13 +47,7 @@ export const me = async (req, res, next) => {
 };
 
 export const logout = (_req, res) => {
-  res.clearCookie(env.jwt.cookieName, {
-    httpOnly: true,
-    secure: env.nodeEnv === 'production',
-    sameSite: 'lax',
-    path: '/',
-  });
-
+  // Stateless Bearer JWTs are removed client-side.
   res.status(200).json({
     success: true,
     message: 'Logged out successfully',

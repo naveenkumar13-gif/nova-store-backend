@@ -17,11 +17,6 @@ const options = {
     ],
     components: {
       securitySchemes: {
-        cookieAuth: {
-          type: 'apiKey',
-          in: 'cookie',
-          name: env.jwt.cookieName,
-        },
         bearerAuth: {
           type: 'http',
           scheme: 'bearer',

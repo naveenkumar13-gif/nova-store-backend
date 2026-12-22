@@ -51,7 +51,7 @@ const router = Router();
  *                 example: "+15551234567"
  *     responses:
  *       201:
- *         description: Registration successful; sets HTTP-only JWT cookie
+ *         description: Registration successful; returns user and JWT accessToken
  *       400:
  *         description: Validation error
  *       409:
@@ -82,7 +82,7 @@ router.post('/register', validateBody(registerSchema), register);
  *                 example: StrongPass123!
  *     responses:
  *       200:
- *         description: Login successful; sets HTTP-only JWT cookie
+ *         description: Login successful; returns user and JWT accessToken
  *       400:
  *         description: Validation error
  *       401:
@@ -97,7 +97,6 @@ router.post('/login', validateBody(loginSchema), login);
  *     summary: Get the currently authenticated user's profile
  *     tags: [Auth]
  *     security:
- *       - cookieAuth: []
  *       - bearerAuth: []
  *     responses:
  *       200:
@@ -111,7 +110,7 @@ router.get('/me', authenticate, me);
  * @swagger
  * /api/auth/logout:
  *   post:
- *     summary: Log out and clear the authentication cookie
+ *     summary: Log out (client-side Bearer token removal)
  *     tags: [Auth]
  *     responses:
  *       200:

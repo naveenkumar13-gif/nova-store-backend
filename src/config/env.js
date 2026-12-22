@@ -31,7 +31,5 @@ export const env = Object.freeze({
   jwt: Object.freeze({
     secret: process.env.JWT_SECRET || 'dev-insecure-jwt-secret-change-in-production',
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
-    cookieName: process.env.JWT_COOKIE_NAME || 'nova_access_token',
-    cookieMaxAgeMs: Number(process.env.JWT_COOKIE_MAX_AGE_MS) || 7 * 24 * 60 * 60 * 1000,
   }),
 });
