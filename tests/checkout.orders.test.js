@@ -45,7 +45,7 @@ describe('Phase 5: Cart, Coupons, Checkout, and Orders APIs', () => {
 
     const [prodRes] = await pool.query(
       `INSERT INTO products (brand, name, slug, sku, price, stock, images, is_active)
-       VALUES ('TestBrand', 'Phase5 Test Phone', ?, ?, 20000.00, ?, '[]', TRUE)`,
+       VALUES ('TestBrand', 'Phase5 Test Phone', ?, ?, 20000.00, ?, '["/assets/products/iphone-15.jpg"]', TRUE)`,
       [`p5-test-phone-${Date.now()}`, testSku, initialStock]
     );
     testProductId = prodRes.insertId;
@@ -226,6 +226,7 @@ describe('Phase 5: Cart, Coupons, Checkout, and Orders APIs', () => {
     assert.equal(order.shipping_amount, 0);
     assert.equal(order.total_amount, 43660);
     assert.equal(order.items.length, 1);
+    assert.equal(order.items[0].product_image, '/assets/products/iphone-15.jpg');
 
     // Cart should now be empty
     const cartAfter = await fetch(`${baseUrl}/api/cart`, {
@@ -255,11 +256,32 @@ describe('Phase 5: Cart, Coupons, Checkout, and Orders APIs', () => {
     });
     assert.equal(emptyOrderRes.status, 400);
 
-    // User A can view their order; User B gets 404
+    // User A can view their order list and details with product_image; User B gets 404
+    const listRes = await fetch(`${baseUrl}/api/orders`, {
+      headers: { Cookie: userACookie },
+    });
+    assert.equal(listRes.status, 200);
+    const listBody = await listRes.json();
+    assert.equal(listBody.data.orders[0].item_names, 'Phase5 Test Phone');
+    assert.equal(listBody.data.orders[0].product_image, '/assets/products/iphone-15.jpg');
+
     const ownerRes = await fetch(`${baseUrl}/api/orders/${createdOrderId}`, {
       headers: { Cookie: userACookie },
     });
     assert.equal(ownerRes.status, 200);
+    const ownerBody = await ownerRes.json();
+    assert.equal(ownerBody.data.order.items[0].product_image, '/assets/products/iphone-15.jpg');
+
+    // Legacy order item with NULL product_image falls back to current product image
+    await pool.query('UPDATE order_items SET product_image = NULL WHERE order_id = ?', [
+      createdOrderId,
+    ]);
+    const fallbackRes = await fetch(`${baseUrl}/api/orders/${createdOrderId}`, {
+      headers: { Cookie: userACookie },
+    });
+    assert.equal(fallbackRes.status, 200);
+    const fallbackBody = await fallbackRes.json();
+    assert.equal(fallbackBody.data.order.items[0].product_image, '/assets/products/iphone-15.jpg');
 
     const otherUserRes = await fetch(`${baseUrl}/api/orders/${createdOrderId}`, {
       headers: { Cookie: userBCookie },

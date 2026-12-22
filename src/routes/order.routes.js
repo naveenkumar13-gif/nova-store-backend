@@ -73,7 +73,7 @@ router.post('/', validateBody(createOrderSchema), createOrderHandler);
  *       - cookieAuth: []
  *     responses:
  *       200:
- *         description: Orders fetched successfully
+ *         description: Orders fetched successfully with item_count, item_names, and product_image preview
  *       401:
  *         description: Authentication required
  */
@@ -95,7 +95,7 @@ router.get('/', listOrdersHandler);
  *           type: integer
  *     responses:
  *       200:
- *         description: Order fetched successfully
+ *         description: Order fetched successfully including order_items with product_image
  *       400:
  *         description: Invalid order ID
  *       401:

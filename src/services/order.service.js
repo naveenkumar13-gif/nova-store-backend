@@ -27,6 +27,37 @@ const parseJsonField = (rawValue) => {
   return null;
 };
 
+const parseImages = (rawImages) => {
+  let list = rawImages;
+  if (typeof rawImages === 'string') {
+    try {
+      list = JSON.parse(rawImages);
+    } catch {
+      list = [];
+    }
+  }
+  return Array.isArray(list)
+    ? list.filter((src) => typeof src === 'string' && src.trim().length > 0).map((src) => src.trim())
+    : [];
+};
+
+const extractProductImage = (product) => {
+  if (!product || typeof product !== 'object') {
+    return null;
+  }
+  if (typeof product.thumbnail === 'string' && product.thumbnail.trim()) {
+    return product.thumbnail.trim();
+  }
+  const images = parseImages(product.images);
+  if (images.length > 0) {
+    return images[0];
+  }
+  if (typeof product.image_url === 'string' && product.image_url.trim()) {
+    return product.image_url.trim();
+  }
+  return null;
+};
+
 const formatOrderRow = (row) => ({
   id: row.id,
   order_number: row.order_number,
@@ -43,6 +74,8 @@ const formatOrderRow = (row) => ({
   shipping_address: parseJsonField(row.shipping_address),
   notes: row.notes ?? null,
   ...(row.item_count !== undefined ? { item_count: Number(row.item_count) } : {}),
+  ...(row.item_names !== undefined ? { item_names: row.item_names ?? '' } : {}),
+  ...(row.product_image !== undefined ? { product_image: row.product_image ?? null } : {}),
   created_at: row.created_at,
   updated_at: row.updated_at,
 });
@@ -66,7 +99,16 @@ export const listUserOrders = async (userId) => {
        o.notes,
        o.created_at,
        o.updated_at,
-       (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS item_count
+       (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS item_count,
+       (SELECT GROUP_CONCAT(oi.product_name ORDER BY oi.id ASC SEPARATOR ', ') FROM order_items oi WHERE oi.order_id = o.id) AS item_names,
+       (
+         SELECT COALESCE(oi.product_image, JSON_UNQUOTE(JSON_EXTRACT(p.images, '$[0]')))
+         FROM order_items oi
+         LEFT JOIN products p ON p.id = oi.product_id
+         WHERE oi.order_id = o.id
+         ORDER BY oi.id ASC
+         LIMIT 1
+       ) AS product_image
      FROM orders o
      WHERE o.user_id = ?
      ORDER BY o.created_at DESC, o.id DESC`,
@@ -107,19 +149,21 @@ export const getOrderById = async (userId, orderId) => {
 
   const [itemRows] = await pool.query(
     `SELECT
-       id,
-       order_id,
-       product_id,
-       product_name,
-       product_sku,
-       unit_price,
-       quantity,
-       line_total,
-       created_at,
-       updated_at
-     FROM order_items
-     WHERE order_id = ?
-     ORDER BY id ASC`,
+       oi.id,
+       oi.order_id,
+       oi.product_id,
+       oi.product_name,
+       oi.product_sku,
+       COALESCE(oi.product_image, JSON_UNQUOTE(JSON_EXTRACT(p.images, '$[0]'))) AS product_image,
+       oi.unit_price,
+       oi.quantity,
+       oi.line_total,
+       oi.created_at,
+       oi.updated_at
+     FROM order_items oi
+     LEFT JOIN products p ON p.id = oi.product_id
+     WHERE oi.order_id = ?
+     ORDER BY oi.id ASC`,
     [orderId]
   );
 
@@ -131,6 +175,7 @@ export const getOrderById = async (userId, orderId) => {
       product_id: item.product_id,
       product_name: item.product_name,
       product_sku: item.product_sku,
+      product_image: item.product_image ?? null,
       unit_price: Number(item.unit_price),
       quantity: Number(item.quantity),
       line_total: Number(item.line_total),
@@ -158,7 +203,8 @@ export const createOrder = async (
          p.sku,
          p.price,
          p.stock,
-         p.is_active
+         p.is_active,
+         p.images
        FROM cart_items ci
        INNER JOIN products p ON p.id = ci.product_id
        WHERE ci.user_id = ?
@@ -190,6 +236,7 @@ export const createOrder = async (
         product_id: row.product_id,
         product_name: row.name,
         product_sku: row.sku,
+        product_image: extractProductImage(row),
         unit_price: unitPrice,
         quantity,
         line_total: lineTotal,
@@ -261,15 +308,17 @@ export const createOrder = async (
            product_id,
            product_name,
            product_sku,
+           product_image,
            unit_price,
            quantity,
            line_total
-         ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           orderId,
           item.product_id,
           item.product_name,
           item.product_sku,
+          item.product_image,
           item.unit_price,
           item.quantity,
           item.line_total,
