@@ -9,6 +9,9 @@ import healthRoutes from './routes/health.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import categoryRoutes from './routes/category.routes.js';
 import productRoutes from './routes/product.routes.js';
+import cartRoutes from './routes/cart.routes.js';
+import couponRoutes from './routes/coupon.routes.js';
+import orderRoutes from './routes/order.routes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -38,6 +41,11 @@ app.use('/api/auth', authRoutes);
 // Catalog routes
 app.use('/api/categories', categoryRoutes);
 app.use('/api/products', productRoutes);
+
+// Cart, Coupon, and Order routes
+app.use('/api/cart', cartRoutes);
+app.use('/api/coupons', couponRoutes);
+app.use('/api/orders', orderRoutes);
 
 // Swagger API documentation
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
