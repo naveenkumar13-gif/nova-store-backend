@@ -51,11 +51,29 @@ const router = Router();
  *                 example: "+15551234567"
  *     responses:
  *       201:
- *         description: Registration successful; returns user and JWT accessToken
+ *         description: Registration successful; sets HTTP-only access_token cookie
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiResponse'
  *       400:
- *         description: Validation error
+ *         description: Validation error or malformed JSON
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
  *         description: Duplicate email
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       500:
+ *         description: Unexpected server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.post('/register', validateBody(registerSchema), register);
 
@@ -82,11 +100,35 @@ router.post('/register', validateBody(registerSchema), register);
  *                 example: StrongPass123!
  *     responses:
  *       200:
- *         description: Login successful; returns user and JWT accessToken
+ *         description: Login successful; sets HTTP-only access_token cookie
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiResponse'
  *       400:
- *         description: Validation error
+ *         description: Validation error or malformed JSON
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
  *         description: Invalid email or password
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       403:
+ *         description: Account is disabled
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       500:
+ *         description: Unexpected server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.post('/login', validateBody(loginSchema), login);
 
@@ -97,12 +139,26 @@ router.post('/login', validateBody(loginSchema), login);
  *     summary: Get the currently authenticated user's profile
  *     tags: [Auth]
  *     security:
- *       - bearerAuth: []
+ *       - cookieAuth: []
  *     responses:
  *       200:
  *         description: Authenticated user profile
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiResponse'
  *       401:
- *         description: Authentication required or invalid token
+ *         description: Missing, invalid, or expired access_token cookie
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       500:
+ *         description: Unexpected server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get('/me', authenticate, me);
 
@@ -110,11 +166,15 @@ router.get('/me', authenticate, me);
  * @swagger
  * /api/auth/logout:
  *   post:
- *     summary: Log out (client-side Bearer token removal)
+ *     summary: Log out and clear the access_token cookie
  *     tags: [Auth]
  *     responses:
  *       200:
  *         description: Logged out successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiResponse'
  */
 router.post('/logout', logout);
 

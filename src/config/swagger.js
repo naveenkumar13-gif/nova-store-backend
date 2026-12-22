@@ -17,10 +17,40 @@ const options = {
     ],
     components: {
       securitySchemes: {
-        bearerAuth: {
-          type: 'http',
-          scheme: 'bearer',
-          bearerFormat: 'JWT',
+        cookieAuth: {
+          type: 'apiKey',
+          in: 'cookie',
+          name: 'access_token',
+        },
+      },
+      schemas: {
+        ApiResponse: {
+          type: 'object',
+          required: ['success', 'message'],
+          properties: {
+            success: { type: 'boolean', example: true },
+            message: { type: 'string', example: 'Request completed successfully' },
+            data: { type: 'object', nullable: true },
+          },
+        },
+        ErrorResponse: {
+          type: 'object',
+          required: ['success', 'message'],
+          properties: {
+            success: { type: 'boolean', example: false },
+            message: { type: 'string', example: 'Validation failed' },
+            data: { type: 'object', nullable: true },
+            errors: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  field: { type: 'string', example: 'email' },
+                  message: { type: 'string', example: 'Invalid email address' },
+                },
+              },
+            },
+          },
         },
       },
     },

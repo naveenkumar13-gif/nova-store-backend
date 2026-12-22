@@ -1,18 +1,31 @@
+import { env } from '../config/env.js';
 import {
   registerUser,
   loginUser,
   getCurrentUser,
 } from '../services/auth.service.js';
 
+const ACCESS_TOKEN_COOKIE = 'access_token';
+
+const getCookieOptions = () => ({
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: env.nodeEnv === 'production',
+  maxAge: env.jwt.cookieMaxAgeMs,
+  path: '/',
+});
+
 export const register = async (req, res, next) => {
   try {
     const { user, token } = await registerUser(req.validatedBody);
+    res.cookie(ACCESS_TOKEN_COOKIE, token, getCookieOptions());
 
     res.status(201).json({
       success: true,
       message: 'Registration successful',
-      user,
-      accessToken: token,
+      data: {
+        user,
+      },
     });
   } catch (error) {
     next(error);
@@ -22,12 +35,14 @@ export const register = async (req, res, next) => {
 export const login = async (req, res, next) => {
   try {
     const { user, token } = await loginUser(req.validatedBody);
+    res.cookie(ACCESS_TOKEN_COOKIE, token, getCookieOptions());
 
     res.status(200).json({
       success: true,
       message: 'Login successful',
-      user,
-      accessToken: token,
+      data: {
+        user,
+      },
     });
   } catch (error) {
     next(error);
@@ -39,7 +54,10 @@ export const me = async (req, res, next) => {
     const user = await getCurrentUser(req.user.id);
     res.status(200).json({
       success: true,
-      user,
+      message: 'Authenticated user fetched successfully',
+      data: {
+        user,
+      },
     });
   } catch (error) {
     next(error);
@@ -47,7 +65,13 @@ export const me = async (req, res, next) => {
 };
 
 export const logout = (_req, res) => {
-  // Stateless Bearer JWTs are removed client-side.
+  res.clearCookie(ACCESS_TOKEN_COOKIE, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: env.nodeEnv === 'production',
+    path: '/',
+  });
+
   res.status(200).json({
     success: true,
     message: 'Logged out successfully',

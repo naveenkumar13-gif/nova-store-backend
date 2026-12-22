@@ -8,20 +8,13 @@ const createUnauthorizedError = (message) => {
 };
 
 /**
- * Verifies the JWT access token from the Authorization: Bearer <token> header.
+ * Verifies the JWT access token from req.cookies.access_token only.
  */
 export const authenticate = (req, _res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || typeof authHeader !== 'string') {
+  const token = req.cookies?.access_token;
+  if (!token || typeof token !== 'string') {
     return next(createUnauthorizedError('Authentication required'));
   }
-
-  const parts = authHeader.trim().split(/\s+/);
-  if (parts.length !== 2 || parts[0] !== 'Bearer' || !parts[1]) {
-    return next(createUnauthorizedError('Invalid authorization header format'));
-  }
-
-  const token = parts[1];
 
   try {
     const payload = jwt.verify(token, env.jwt.secret);
