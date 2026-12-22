@@ -126,6 +126,13 @@ describe('Phase 4: Categories & Products APIs', () => {
         );
       }
     }
+
+    const allRes = await fetch(`${baseUrl}/api/products?limit=100`);
+    assert.equal(allRes.status, 200);
+    const allBody = await allRes.json();
+    const imageUrls = allBody.data.products.map((p) => p.images[0]);
+    assert.equal(allBody.data.products.length, 30);
+    assert.equal(new Set(imageUrls).size, 30, 'Expected all 30 products to have unique image URLs');
   });
 
   it('GET /api/products supports pagination, search, category, brand, price range, minRating, and sorting', async () => {

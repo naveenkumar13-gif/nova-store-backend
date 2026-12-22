@@ -42,6 +42,7 @@ const formatOrderRow = (row) => ({
   total_amount: Number(row.total_amount),
   shipping_address: parseJsonField(row.shipping_address),
   notes: row.notes ?? null,
+  ...(row.item_count !== undefined ? { item_count: Number(row.item_count) } : {}),
   created_at: row.created_at,
   updated_at: row.updated_at,
 });
@@ -49,25 +50,26 @@ const formatOrderRow = (row) => ({
 export const listUserOrders = async (userId) => {
   const [rows] = await pool.query(
     `SELECT
-       id,
-       order_number,
-       user_id,
-       coupon_id,
-       status,
-       payment_status,
-       payment_method,
-       subtotal,
-       discount_amount,
-       shipping_amount,
-       tax_amount,
-       total_amount,
-       shipping_address,
-       notes,
-       created_at,
-       updated_at
-     FROM orders
-     WHERE user_id = ?
-     ORDER BY created_at DESC, id DESC`,
+       o.id,
+       o.order_number,
+       o.user_id,
+       o.coupon_id,
+       o.status,
+       o.payment_status,
+       o.payment_method,
+       o.subtotal,
+       o.discount_amount,
+       o.shipping_amount,
+       o.tax_amount,
+       o.total_amount,
+       o.shipping_address,
+       o.notes,
+       o.created_at,
+       o.updated_at,
+       (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS item_count
+     FROM orders o
+     WHERE o.user_id = ?
+     ORDER BY o.created_at DESC, o.id DESC`,
     [userId]
   );
 
