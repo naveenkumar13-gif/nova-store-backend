@@ -7,6 +7,8 @@ import { env } from './config/env.js';
 import { swaggerSpec } from './config/swagger.js';
 import healthRoutes from './routes/health.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import categoryRoutes from './routes/category.routes.js';
+import productRoutes from './routes/product.routes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -32,6 +34,10 @@ app.use('/api/health', healthRoutes);
 
 // Authentication routes
 app.use('/api/auth', authRoutes);
+
+// Catalog routes
+app.use('/api/categories', categoryRoutes);
+app.use('/api/products', productRoutes);
 
 // Swagger API documentation
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
